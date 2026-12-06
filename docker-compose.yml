@@ -1,0 +1,45 @@
+services:
+  gateway:
+    build: ./gateway
+    environment:
+      DATA_DIR: /data
+      STORE_URL: http://store:8000
+      ANALYZE_URL: http://analyze:8000
+    ports:
+      - "127.0.0.1:${VYSHBUILD_PORT:-8080}:8000"
+    volumes:
+      - submissions:/data
+    depends_on:
+      store:
+        condition: service_healthy
+      analyze:
+        condition: service_healthy
+
+  store:
+    build: ./store
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - artifacts:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=1).close()"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  analyze:
+    build: ./analyze
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - reports:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=1).close()"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  submissions:
+  artifacts:
+  reports:
